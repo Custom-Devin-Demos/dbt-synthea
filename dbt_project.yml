@@ -396,6 +396,10 @@ models:
       +materialized: table
       +docs:
         node_color: '#EB6622'
+    marts:
+      +materialized: table
+      +docs:
+        node_color: '#2E8B57'
     staging:
       synthea:
         +materialized: view

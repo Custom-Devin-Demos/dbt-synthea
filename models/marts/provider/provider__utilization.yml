@@ -1,0 +1,60 @@
+models:
+  - name: provider__utilization
+    description: Provider utilization data product. One row per provider, summarizing
+      clinical activity from the OMOP CDM layer; encounter volume, distinct patients
+      served, activity date range, and the provider's activity ranking and share
+      within their specialty.
+    columns:
+      - name: provider_id
+        description: Unique identifier of the provider; grain key of this mart.
+          Foreign key to the OMOP PROVIDER table.
+        data_type: integer
+        tests:
+          - not_null
+          - unique
+          - relationships:
+              to: ref('provider')
+              field: provider_id
+      - name: provider_name
+        description: Name of the healthcare provider.
+        data_type: varchar
+      - name: specialty_source_value
+        description: The provider's specialty as recorded in the source data
+          (e.g. GENERAL PRACTICE).
+        data_type: varchar
+      - name: gender_source_value
+        description: The provider's gender as recorded in the source data.
+        data_type: varchar
+      - name: encounter_count
+        description: Total number of encounters (OMOP visit_detail records)
+          attributed to this provider. Zero when the provider has no recorded
+          encounters.
+        data_type: bigint
+        tests:
+          - not_null
+      - name: distinct_patient_count
+        description: Number of distinct patients (OMOP persons) seen by this
+          provider across all encounters. Zero when the provider has no recorded
+          encounters.
+        data_type: bigint
+        tests:
+          - not_null
+      - name: first_encounter_date
+        description: Date of the provider's earliest recorded encounter. Null when
+          the provider has no recorded encounters.
+        data_type: date
+      - name: last_encounter_date
+        description: Date of the provider's most recent recorded encounter. Null
+          when the provider has no recorded encounters.
+        data_type: date
+      - name: specialty_encounter_rank
+        description: Rank of the provider within their specialty by encounter
+          volume (1 = most active provider in the specialty).
+        data_type: bigint
+        tests:
+          - not_null
+      - name: specialty_encounter_share
+        description: The provider's share of all encounters within their specialty,
+          expressed as a fraction between 0 and 1 (rounded to 4 decimal places).
+          Null when the specialty has no recorded encounters.
+        data_type: double
