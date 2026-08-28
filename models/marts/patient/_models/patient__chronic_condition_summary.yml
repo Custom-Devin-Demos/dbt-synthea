@@ -1,0 +1,58 @@
+models:
+  - name: patient__chronic_condition_summary
+    description: Patient-level chronic condition data product built on the OMOP CDM layer.
+      One row per patient, summarizing condition burden and encounter history. A condition
+      is considered chronic when its condition_occurrence record has no end date
+      (i.e. the condition is ongoing).
+    columns:
+      - name: patient_id
+        description: Unique identifier of the patient (person_id from the OMOP person table).
+          Grain key of this mart.
+        data_type: integer
+        tests:
+          - not_null
+          - unique
+          - relationships:
+              to: ref('person')
+              field: person_id
+      - name: total_conditions
+        description: Total number of condition_occurrence records for the patient. Zero when
+          the patient has no recorded conditions.
+        data_type: bigint
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+      - name: distinct_chronic_conditions
+        description: Number of distinct chronic condition concepts for the patient, where a
+          chronic condition is a condition_occurrence with no condition_end_date (ongoing).
+          Zero when the patient has no chronic conditions.
+        data_type: bigint
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+      - name: first_encounter_date
+        description: Date of the patient's earliest encounter (minimum visit_start_date in
+          visit_occurrence). Null when the patient has no encounters.
+        data_type: date
+      - name: last_encounter_date
+        description: Date of the patient's most recent encounter (maximum visit_start_date in
+          visit_occurrence). Null when the patient has no encounters.
+        data_type: date
+      - name: total_encounters
+        description: Total number of visit_occurrence records for the patient. Zero when the
+          patient has no recorded encounters.
+        data_type: bigint
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+      - name: age_band
+        description: Patient age band computed from year_of_birth as of the current date.
+          One of 0-17, 18-34, 35-49, 50-64, 65+.
+        data_type: varchar
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['0-17', '18-34', '35-49', '50-64', '65+']
