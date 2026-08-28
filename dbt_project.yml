@@ -392,6 +392,10 @@ models:
       +materialized: table
       +docs:
         node_color: '#FBC511'
+    marts:
+      +materialized: table
+      +docs:
+        node_color: '#8E44AD'
     omop:
       +materialized: table
       +docs:

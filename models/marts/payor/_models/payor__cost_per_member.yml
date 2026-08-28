@@ -1,0 +1,103 @@
+models:
+  - name: int_payor__cost_events
+    description: Intermediate model attributing each COST record to a payer. Each cost event is
+      joined back to its OMOP clinical event table (VISIT_DETAIL, DRUG_EXPOSURE, or
+      PROCEDURE_OCCURRENCE) to recover the person and event date, then attributed to the payer
+      whose PAYER_PLAN_PERIOD covers the event date for that person. When multiple plan periods
+      overlap the event date, the most recently started period is chosen so the grain remains one
+      row per cost record.
+    columns:
+      - name: cost_id
+        description: Unique identifier of the COST record.
+        data_type: integer
+        tests:
+          - not_null
+          - unique
+      - name: cost_event_id
+        description: Identifier of the clinical event (visit detail, drug exposure, or procedure
+          occurrence) the cost belongs to.
+        data_type: integer
+        tests:
+          - not_null
+      - name: cost_domain_id
+        description: Domain of the clinical event the cost belongs to (Visit, Drug, or Procedure).
+        data_type: varchar
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Visit', 'Drug', 'Procedure']
+      - name: total_cost
+        description: Total cost of the clinical event.
+        data_type: float
+      - name: paid_by_payer
+        description: Amount of the cost paid by the payer, where known in the source data.
+        data_type: float
+      - name: person_id
+        description: The Person who received the clinical event.
+        data_type: integer
+        tests:
+          - relationships:
+              to: ref('person')
+              field: person_id
+      - name: event_date
+        description: Date of the clinical event, used to locate the covering payer plan period.
+        data_type: date
+      - name: payer_id
+        description: Identifier of the payer covering the person on the event date
+          (PAYER_PLAN_PERIOD.payer_source_value). Null when no plan period covers the event date.
+        data_type: varchar
+      - name: payer_name
+        description: Name of the payer covering the person on the event date
+          (PAYER_PLAN_PERIOD.plan_source_value). Null when no plan period covers the event date.
+        data_type: varchar
+
+  - name: payor__cost_per_member
+    description: Payor cost-per-member data product. One row per payer, summarising membership
+      from PAYER_PLAN_PERIOD and claim costs from the COST table (attributed to payers via
+      int_payor__cost_events). Ratio metrics are guarded with nullif to avoid division by zero.
+    columns:
+      - name: payer_id
+        description: Unique identifier of the payer, as recorded in
+          PAYER_PLAN_PERIOD.payer_source_value. Grain key of the mart.
+        data_type: varchar
+        tests:
+          - not_null
+          - unique
+      - name: payer_name
+        description: Name of the payer, as recorded in PAYER_PLAN_PERIOD.plan_source_value.
+        data_type: varchar
+        tests:
+          - not_null
+      - name: member_count
+        description: Number of distinct persons ever enrolled in a plan from this payer.
+        data_type: integer
+        tests:
+          - not_null
+      - name: plan_period_count
+        description: Number of enrollment periods (PAYER_PLAN_PERIOD rows) for this payer.
+        data_type: integer
+        tests:
+          - not_null
+      - name: cost_event_count
+        description: Number of cost records attributed to this payer.
+        data_type: integer
+        tests:
+          - not_null
+      - name: total_claim_cost
+        description: Sum of COST.total_cost across all cost events attributed to this payer.
+        data_type: float
+        tests:
+          - not_null
+      - name: total_paid_by_payer
+        description: Sum of COST.paid_by_payer across all cost events attributed to this payer,
+          where the paid amount is known in the source data.
+        data_type: float
+        tests:
+          - not_null
+      - name: cost_per_member
+        description: Total claim cost divided by member count (null-safe via nullif).
+        data_type: float
+      - name: paid_by_payer_per_member
+        description: Total amount paid by the payer divided by member count (null-safe via
+          nullif).
+        data_type: float
